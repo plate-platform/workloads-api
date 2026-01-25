@@ -1,0 +1,73 @@
+# Configuration
+port: "8088"
+
+# Authentication
+# Supports "authentik"
+auth:
+  # enabled: true
+  # provider: "authentik"
+  # # Authentik OAuth2 Configuration for plate-local (shared with shell)
+  # # Update audience with your Client ID from Authentik Provider settings
+  # jwks_url: "http://localhost:9000/application/o/plate-local/jwks/"
+  # issuer: "http://localhost:9000/application/o/plate-local/"
+  # audience: "t0RJ9rFMpcSIij8FXjz9GaRa4SujhBkzl7X5A5eY"
+  # skip_verify: false  # Set to false for production, true only for testing
+
+  enabled: true
+  provider: "authentik"
+  jwks_url: "https://authentik.konsolit.org/application/o/plate-local/jwks/"
+  issuer: "https://authentik.konsolit.org/application/o/plate-local/"
+  audience: "LL5SrnhX42gRML23o1DWpn9d09IWUIMKcPZXhtmt"
+  skip_verify: false
+
+
+  
+
+# Database (PostgreSQL - used when Supabase is disabled)
+db:
+  host: "localhost"
+  port: "5432"
+  name: "plate"
+  user: "plate"
+  password: "plate"
+  sslmode: "disable"
+
+# Supabase Configuration
+# Supabase provides a hosted PostgreSQL database with additional features
+# Enable this to use Supabase as your data backend
+supabase:
+  enabled: true
+  url: "https://yppegjoodcblrewmpxoo.supabase.co"
+  anon_key: "sb_publishable_1gucnNN3PsV4R3M4uulLtQ_3mKUmpb_"
+  service_key: "sb_secret_w-CGa6iCLEbCVU35-sx4gg_Ca9LQ4MB"
+  # Database connection (for direct PostgreSQL access if needed)
+  db_host: "db.yppegjoodcblrewmpxoo.supabase.co"
+  db_port: "5432"
+  db_name: "postgres"
+  db_user: "postgres"
+  # Note: You can also set these via environment variables:
+  # SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY
+
+# Kubernetes
+kubernetes:
+  config_path: "" # Leave empty to use in-cluster config or default kubeconfig
+  namespace: "plate-system"
+  in_cluster: false
+
+# ArgoCD
+argocd:
+  server: "https://argocd.example.com"
+  username: "admin"
+  password: "admin"
+  token: ""
+
+# Gitea
+gitea:
+  url: "https://git.example.com"
+  token: "your-gitea-token"
+  org_name: "plate"
+
+# Helm
+helm:
+  repo_url: "https://charts.example.com"
+  chart_path: "/tmp/plate-charts"

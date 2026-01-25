@@ -1,0 +1,15 @@
+# Test credentials
+.env.test
+.env.local
+.env
+
+# Binaries
+infrastructure-service
+workloads
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store

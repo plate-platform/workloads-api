@@ -1,0 +1,5 @@
+	"github.com/plate/workloads/internal/services"
+	"github.com/plate/plate-auth/auth"
+)
+
+type Server struct {
