@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/plate/workloads/cmd"
+	"github.com/plate-platform/workloads-api/cmd"
 )
 
 func main() {

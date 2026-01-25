@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/plate/workloads/internal/models"
+	"github.com/plate-platform/workloads-api/internal/models"
 	"gorm.io/gorm"
 )
 

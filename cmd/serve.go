@@ -9,10 +9,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/plate/workloads/internal/api"
-	"github.com/plate/workloads/internal/config"
-	"github.com/plate/workloads/internal/database"
-	"github.com/plate/workloads/internal/services"
+	"github.com/plate-platform/workloads-api/internal/api"
+	"github.com/plate-platform/workloads-api/internal/config"
+	"github.com/plate-platform/workloads-api/internal/database"
+	"github.com/plate-platform/workloads-api/internal/services"
 	"github.com/spf13/cobra"
 )
 

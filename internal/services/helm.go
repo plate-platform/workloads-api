@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"text/template"
 
-	"github.com/plate/workloads/internal/config"
-	"github.com/plate/workloads/internal/models"
+	"github.com/plate-platform/workloads-api/internal/config"
+	"github.com/plate-platform/workloads-api/internal/models"
 )
 
 type HelmService struct {

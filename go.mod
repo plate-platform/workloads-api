@@ -1,11 +1,11 @@
-module github.com/plate/workloads
+module github.com/plate-platform/workloads-api
 
 go 1.24
 
 require (
 	github.com/danielgtaylor/huma/v2 v2.34.1
 	github.com/gin-gonic/gin v1.10.0
-	github.com/plate/plate-auth v0.0.0-00010101000000-000000000000
+	github.com/plate-platform/plate-auth-common v0.0.0-00010101000000-000000000000
 	github.com/spf13/cobra v1.9.1
 	github.com/spf13/viper v1.18.2
 	gorm.io/driver/postgres v1.5.4
@@ -92,4 +92,4 @@ require (
 	sigs.k8s.io/yaml v1.3.0 // indirect
 )
 
-replace github.com/plate/plate-auth => ../plate-auth
+replace github.com/plate-platform/plate-auth-common => ../plate-auth

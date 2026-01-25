@@ -1,7 +1,7 @@
 package api
 
 import (
-	"github.com/plate/workloads/internal/models"
+	"github.com/plate-platform/workloads-api/internal/models"
 )
 
 // ===== Huma Request/Response Types for automatic OpenAPI generation =====

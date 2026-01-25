@@ -3,8 +3,8 @@ package services
 import (
 	"fmt"
 
-	"github.com/plate/workloads/internal/config"
-	"github.com/plate/workloads/internal/database"
+	"github.com/plate-platform/workloads-api/internal/config"
+	"github.com/plate-platform/workloads-api/internal/database"
 	"gorm.io/gorm"
 )
 
