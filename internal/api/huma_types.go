@@ -170,9 +170,19 @@ type PlatformSummaryResponseWrapper struct {
 
 type DeployActionRequest struct {
 	Body struct {
-		ProjectID     uint   `json:"project_id" doc:"Project ID to deploy"`
-		EnvironmentID uint   `json:"environment_id" doc:"Target environment ID"`
-		Version       string `json:"version,omitempty" doc:"Version to deploy"`
+		ProjectID     uint              `json:"project_id,omitempty" doc:"Project ID to deploy (for existing project)"`
+		EnvironmentID uint              `json:"environment_id,omitempty" doc:"Target environment ID (for existing env)"`
+		Version       string            `json:"version,omitempty" doc:"Version to deploy"`
+		// Image deployment fields
+		Name          string            `json:"name,omitempty" doc:"Deployment name (for image deployment)"`
+		Namespace     string            `json:"namespace,omitempty" doc:"Target namespace (for image deployment)"`
+		Image         string            `json:"image,omitempty" doc:"Container image (e.g., nginx:latest)"`
+		Port          int               `json:"port,omitempty" doc:"Container port" example:"8080"`
+		Replicas      int               `json:"replicas,omitempty" doc:"Number of replicas" example:"1"`
+		IngressHost   string            `json:"ingress_host,omitempty" doc:"Ingress hostname (e.g., myapp.konsolit.org)"`
+		HelmChart     string            `json:"helm_chart,omitempty" doc:"Helm chart path or URL"`
+		EnvVars       map[string]string `json:"env_vars,omitempty" doc:"Environment variables"`
+		Resources     map[string]string `json:"resources,omitempty" doc:"Resource limits/requests"`
 	}
 }
 

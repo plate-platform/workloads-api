@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/plate-platform/workloads-api/internal/models"
+	"github.com/plate-platform/workloads-api/internal/services"
 	appsv1 "k8s.io/api/apps/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -483,6 +485,57 @@ func (s *Server) HumaGetDeploymentLogs(ctx context.Context, input *GetDeployment
 }
 
 func (s *Server) HumaDeploy(ctx context.Context, input *DeployActionRequest) (*DeployActionResponse, error) {
+	// Check if this is an image deployment (name + image provided) or project deployment
+	if input.Body.Image != "" && input.Body.Name != "" {
+		// Direct image deployment using Helm
+		namespace := input.Body.Namespace
+		if namespace == "" {
+			namespace = "default"
+		}
+
+		replicas := input.Body.Replicas
+		if replicas == 0 {
+			replicas = 1
+		}
+
+		helmChart := input.Body.HelmChart
+		if helmChart == "" {
+			helmChart = "https://github.com/plate-platform/plate-app-charts/raw/main/charts/plate-app"
+		}
+
+		// Deploy using Helm service
+		deployReq := &services.DeployImageRequest{
+			Name:        input.Body.Name,
+			Namespace:   namespace,
+			Image:       input.Body.Image,
+			Port:        input.Body.Port,
+			Replicas:    replicas,
+			IngressHost: input.Body.IngressHost,
+			ChartPath:   helmChart,
+		}
+
+		// Use upgrade with --install to create or update
+		if err := s.services.Helm.UpgradePlateApp(ctx, deployReq); err != nil {
+			return nil, huma.Error500InternalServerError("Failed to deploy image", err)
+		}
+
+		// Create deployment record
+		imageDeployment := &models.ImageDeployment{
+			Name:        input.Body.Name,
+			Namespace:   namespace,
+			Image:       input.Body.Image,
+			Status:      "deployed",
+			HelmRelease: input.Body.Name,
+		}
+
+		return &DeployActionResponse{Body: models.Deployment{
+			Version: input.Body.Image,
+			Status:  "deployed",
+			HelmRelease: imageDeployment.HelmRelease,
+		}}, nil
+	}
+
+	// Original project-based deployment
 	deployment, err := s.services.Deployment.Deploy(input.Body.ProjectID, input.Body.EnvironmentID, input.Body.Version)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Failed to deploy", err)

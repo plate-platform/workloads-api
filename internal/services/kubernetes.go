@@ -70,11 +70,32 @@ func (s *KubernetesService) Initialize() error {
 		return fmt.Errorf("failed to connect to Kubernetes cluster: %w", err)
 	}
 
+	// Get system namespace from config or default to plate-system
+	systemNamespace := s.config.SystemNamespace
+	if systemNamespace == "" {
+		systemNamespace = "plate-system"
+	}
+
+	// Create system namespace if it doesn't exist
+	if err := s.EnsureNamespace(systemNamespace); err != nil {
+		fmt.Printf("Warning: Failed to create %s namespace: %v\n", systemNamespace, err)
+	} else {
+		fmt.Printf("%s namespace ready\n", systemNamespace)
+	}
+
 	return nil
 }
 
 func (s *KubernetesService) GetClientset() *kubernetes.Clientset {
 	return s.clientset
+}
+
+// GetSystemNamespace returns the configured system namespace or defaults to plate-system
+func (s *KubernetesService) GetSystemNamespace() string {
+	if s.config.SystemNamespace != "" {
+		return s.config.SystemNamespace
+	}
+	return "plate-system"
 }
 
 func (s *KubernetesService) GetNamespaces() ([]string, error) {
@@ -88,6 +109,38 @@ func (s *KubernetesService) GetNamespaces() ([]string, error) {
 		names = append(names, ns.Name)
 	}
 	return names, nil
+}
+
+// EnsureNamespace creates a namespace if it doesn't exist
+func (s *KubernetesService) EnsureNamespace(name string) error {
+	// Check if namespace exists
+	_, err := s.clientset.CoreV1().Namespaces().Get(context.TODO(), name, metav1.GetOptions{})
+	if err == nil {
+		// Namespace already exists
+		return nil
+	}
+
+	// Only create if it doesn't exist
+	if !errors.IsNotFound(err) {
+		return fmt.Errorf("failed to check namespace: %w", err)
+	}
+
+	// Create namespace
+	namespace := &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: name,
+			Labels: map[string]string{
+				"plate.io/managed": "true",
+			},
+		},
+	}
+
+	_, err = s.clientset.CoreV1().Namespaces().Create(context.TODO(), namespace, metav1.CreateOptions{})
+	if err != nil {
+		return fmt.Errorf("failed to create namespace: %w", err)
+	}
+
+	return nil
 }
 
 func (s *KubernetesService) CreateNamespace(name string) error {

@@ -19,6 +19,7 @@ type Manager struct {
 	ArgoCD         *ArgoCDService
 	Helm           *HelmService
 	Gitea          *GiteaService
+	Registry       *RegistryService
 }
 
 // NewManager creates a new service manager with GORM database
@@ -37,8 +38,9 @@ func NewManager(cfg *config.Config, db *gorm.DB) *Manager {
 
 	manager.Kubernetes = NewKubernetesService(cfg.Kubernetes)
 	manager.ArgoCD = NewArgoCDService(cfg.ArgoCD)
-	manager.Helm = NewHelmService(cfg.Helm)
+	manager.Helm = NewHelmService(cfg)
 	manager.Gitea = NewGiteaService(cfg.Gitea)
+	manager.Registry = NewRegistryService(manager.Kubernetes)
 
 	return manager
 }
@@ -52,8 +54,9 @@ func NewManagerWithSupabase(cfg *config.Config, supabaseClient *database.Supabas
 
 	manager.Kubernetes = NewKubernetesService(cfg.Kubernetes)
 	manager.ArgoCD = NewArgoCDService(cfg.ArgoCD)
-	manager.Helm = NewHelmService(cfg.Helm)
+	manager.Helm = NewHelmService(cfg)
 	manager.Gitea = NewGiteaService(cfg.Gitea)
+	manager.Registry = NewRegistryService(manager.Kubernetes)
 
 	return manager
 }

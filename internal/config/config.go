@@ -14,9 +14,12 @@ type Config struct {
 	ArgoCD      ArgoCD      `mapstructure:"argocd"`
 	Gitea       Gitea       `mapstructure:"gitea"`
 	Helm        Helm        `mapstructure:"helm"`
+	GitHub      GitHub      `mapstructure:"github"`
+	GitHubApp   GitHubApp   `mapstructure:"github_app"`
 	Browserbase Browserbase `mapstructure:"browserbase"`
 	AI          AI          `mapstructure:"ai"`
 	Auth        Auth        `mapstructure:"auth"`
+	Registries  Registries  `mapstructure:"registries"`
 }
 
 type Auth struct {
@@ -53,9 +56,10 @@ type Supabase struct {
 }
 
 type Kubernetes struct {
-	ConfigPath string `mapstructure:"config_path"`
-	Namespace  string `mapstructure:"namespace"`
-	InCluster  bool   `mapstructure:"in_cluster"`
+	ConfigPath         string `mapstructure:"config_path"`
+	Namespace          string `mapstructure:"namespace"`
+	InCluster          bool   `mapstructure:"in_cluster"`
+	SystemNamespace    string `mapstructure:"system_namespace"` // Namespace for Plate system resources (secrets, configs)
 }
 
 type ArgoCD struct {
@@ -74,6 +78,18 @@ type Gitea struct {
 type Helm struct {
 	RepoURL   string `mapstructure:"repo_url"`
 	ChartPath string `mapstructure:"chart_path"`
+}
+
+type GitHub struct {
+	Token    string `mapstructure:"token"`
+	Username string `mapstructure:"username"`
+	Email    string `mapstructure:"email"`
+}
+
+type GitHubApp struct {
+	AppID          string `mapstructure:"app_id"`
+	InstallationID string `mapstructure:"installation_id"`
+	PrivateKeyPath string `mapstructure:"private_key_path"`
 }
 
 type Browserbase struct {
@@ -160,6 +176,16 @@ func Load() *Config {
 			RepoURL:   viper.GetString("helm.repo_url"),
 			ChartPath: viper.GetString("helm.chart_path"),
 		},
+		GitHub: GitHub{
+			Token:    getEnvOrConfig("GITHUB_TOKEN", "github.token"),
+			Username: getEnvOrConfig("GITHUB_USERNAME", "github.username"),
+			Email:    getEnvOrConfig("GITHUB_EMAIL", "github.email"),
+		},
+		GitHubApp: GitHubApp{
+			AppID:          getEnvOrConfig("GITHUB_APP_ID", "github_app.app_id"),
+			InstallationID: getEnvOrConfig("GITHUB_INSTALLATION_ID", "github_app.installation_id"),
+			PrivateKeyPath: getEnvOrConfig("GITHUB_APP_PRIVATE_KEY_PATH", "github_app.private_key_path"),
+		},
 		Browserbase: Browserbase{
 			Enabled:   viper.GetBool("browserbase.enabled"),
 			Provider:  viper.GetString("browserbase.provider"),
@@ -183,6 +209,14 @@ func Load() *Config {
 				APIKey:    getEnvOrConfig("GEMINI_API_KEY", "ai.gemini.api_key"),
 				Model:     viper.GetString("ai.gemini.model"),
 				MaxTokens: viper.GetInt("ai.gemini.max_tokens"),
+			},
+		},
+		Registries: Registries{
+			SupportedTypes: viper.GetStringSlice("registries.supported_types"),
+			DockerHub: DockerHubConfig{
+				Enabled:           viper.GetBool("registries.docker_hub.enabled"),
+				BaseURL:           viper.GetString("registries.docker_hub.base_url"),
+				RequestsPerMinute: viper.GetInt("registries.docker_hub.requests_per_minute"),
 			},
 		},
 	}
@@ -233,10 +267,35 @@ func getEnvOrConfig(envKey, configKey string) string {
 	return viper.GetString(configKey)
 }
 
+// Registries configuration for container registry integrations
+type Registries struct {
+	// Configuration for registry types
+	SupportedTypes []string `mapstructure:"supported_types"` // e.g., ["docker-hub", "ecr", "gcr", "harbor", "private"]
+	
+	// Docker Hub specific configuration
+	DockerHub DockerHubConfig `mapstructure:"docker_hub"`
+}
+
+type DockerHubConfig struct {
+	// Enable Docker Hub integration
+	Enabled bool `mapstructure:"enabled"`
+	
+	// API configuration
+	BaseURL string `mapstructure:"base_url"` // Default: "https://hub.docker.com/v2"
+	
+	// Rate limiting
+	RequestsPerMinute int `mapstructure:"requests_per_minute"` // Default: 60
+}
+
 // getBoolEnvOrConfig returns the environment variable value as bool if set, otherwise falls back to config file
 func getBoolEnvOrConfig(envKey, configKey string) bool {
 	if val := os.Getenv(envKey); val != "" {
 		return val == "true" || val == "TRUE" || val == "1"
 	}
 	return viper.GetBool(configKey)
+}
+
+// UseGitHubApp returns true if GitHub App credentials are configured
+func (c *Config) UseGitHubApp() bool {
+	return c.GitHubApp.AppID != "" && c.GitHubApp.InstallationID != "" && c.GitHubApp.PrivateKeyPath != ""
 }

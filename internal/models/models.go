@@ -94,3 +94,41 @@ type Repository struct {
 	
 	Project Project `json:"project,omitempty" gorm:"foreignKey:ProjectID"`
 }
+
+// ImageDeployment represents a deployment from a pre-built container image
+type ImageDeployment struct {
+	ID           uint           `json:"id" gorm:"primaryKey"`
+	Name         string         `json:"name" gorm:"uniqueIndex;not null"`
+	Namespace    string         `json:"namespace"`
+	Image        string         `json:"image" gorm:"not null"` // Full image reference (registry/repo:tag)
+	ImageTag     string         `json:"image_tag"`
+	Port         int            `json:"port"`
+	Replicas     int            `json:"replicas" gorm:"default:1"`
+	HelmChart    string         `json:"helm_chart" gorm:"default:plate-app"`
+	HelmRelease  string         `json:"helm_release"`
+	Status       string         `json:"status"` // pending, deploying, running, failed, stopped
+	IngressHost  string         `json:"ingress_host"`
+	EnvVars      string         `json:"env_vars" gorm:"type:text"` // JSON string
+	Resources    string         `json:"resources" gorm:"type:text"` // JSON string for CPU/memory limits
+	CreatedAt    time.Time      `json:"created_at"`
+	UpdatedAt    time.Time      `json:"updated_at"`
+	DeletedAt    gorm.DeletedAt `json:"-" gorm:"index"`
+}
+
+// ImageRegistry represents a Docker registry configuration
+type ImageRegistry struct {
+	ID          uint           `json:"id" gorm:"primaryKey"`
+	Name        string         `json:"name" gorm:"uniqueIndex;not null"`
+	Type        string         `json:"type" gorm:"not null"` // docker-hub, ecr, gcr, harbor, private
+	Registry    string         `json:"registry"`             // Registry URL (e.g., docker.io, 123456.dkr.ecr.us-east-1.amazonaws.com)
+	Username    string         `json:"username,omitempty"`
+	Password    string         `json:"-"`                                      // Never expose in JSON
+	Email       string         `json:"email,omitempty"`
+	SecretName  string         `json:"secret_name"`                            // Kubernetes secret name
+	Namespace   string         `json:"namespace" gorm:"default:default"`       // Namespace where secret is created
+	IsDefault   bool           `json:"is_default" gorm:"default:false"`
+	Description string         `json:"description"`
+	CreatedAt   time.Time      `json:"created_at"`
+	UpdatedAt   time.Time      `json:"updated_at"`
+	DeletedAt   gorm.DeletedAt `json:"-" gorm:"index"`
+}

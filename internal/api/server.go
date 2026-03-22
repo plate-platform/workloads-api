@@ -563,4 +563,76 @@ func (s *Server) setupRoutes() {
 		Tags:        []string{"Deployment Management"},
 		Security:    bearerAuth,
 	}, s.HumaRestartDeployment)
+
+	// === Available Apps (from Flows) ===
+	huma.Register(s.api, huma.Operation{
+		OperationID: "list-available-apps",
+		Method:      "GET",
+		Path:        "/api/v1/available-apps",
+		Summary:     "List Available Apps",
+		Description: "Get all available apps from Flows that can be deployed",
+		Tags:        []string{"Apps"},
+		Security:    bearerAuth,
+	}, s.HumaListAvailableApps)
+
+	// === Image Registries ===
+	huma.Register(s.api, huma.Operation{
+		OperationID: "create-registry",
+		Method:      "POST",
+		Path:        "/api/v1/registries",
+		Summary:     "Create Registry",
+		Description: "Create a new Docker registry configuration and Kubernetes secret",
+		Tags:        []string{"Registries"},
+		Security:    bearerAuth,
+	}, s.HumaCreateRegistry)
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "list-registries",
+		Method:      "GET",
+		Path:        "/api/v1/registries",
+		Summary:     "List Registries",
+		Description: "Get all configured Docker registries",
+		Tags:        []string{"Registries"},
+		Security:    bearerAuth,
+	}, s.HumaListRegistries)
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "get-registry",
+		Method:      "GET",
+		Path:        "/api/v1/registries/{name}",
+		Summary:     "Get Registry",
+		Description: "Get a specific Docker registry by name",
+		Tags:        []string{"Registries"},
+		Security:    bearerAuth,
+	}, s.HumaGetRegistry)
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "search-registry-images",
+		Method:      "GET",
+		Path:        "/api/v1/registries/{name}/images",
+		Summary:     "Search Registry Images",
+		Description: "Search for available images in a registry",
+		Tags:        []string{"Registries"},
+		Security:    bearerAuth,
+	}, s.HumaSearchRegistryImages)
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "update-registry",
+		Method:      "PUT",
+		Path:        "/api/v1/registries/{name}",
+		Summary:     "Update Registry",
+		Description: "Update a Docker registry configuration",
+		Tags:        []string{"Registries"},
+		Security:    bearerAuth,
+	}, s.HumaUpdateRegistry)
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "delete-registry",
+		Method:      "DELETE",
+		Path:        "/api/v1/registries/{name}",
+		Summary:     "Delete Registry",
+		Description: "Delete a Docker registry and its Kubernetes secret",
+		Tags:        []string{"Registries"},
+		Security:    bearerAuth,
+	}, s.HumaDeleteRegistry)
 }
