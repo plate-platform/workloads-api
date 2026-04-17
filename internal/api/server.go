@@ -7,10 +7,10 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humagin"
 	"github.com/gin-gonic/gin"
-	"github.com/plate-platform/workloads-api/internal/config"
-	"github.com/plate-platform/workloads-api/internal/services"
 	"github.com/plate-platform/plate-auth-common/auth"
 	"github.com/plate-platform/plate-auth-common/permissions"
+	"github.com/plate-platform/workloads-api/internal/config"
+	"github.com/plate-platform/workloads-api/internal/services"
 )
 
 type Server struct {
@@ -563,4 +563,84 @@ func (s *Server) setupRoutes() {
 		Tags:        []string{"Deployment Management"},
 		Security:    bearerAuth,
 	}, s.HumaRestartDeployment)
+
+	// ===== Templates =====
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "list-templates",
+		Method:      "GET",
+		Path:        "/api/v1/templates",
+		Summary:     "List Templates",
+		Description: "List all available Helm chart templates (Spring Boot, Flask, Node.js, etc.)",
+		Tags:        []string{"Templates"},
+		Security:    bearerAuth,
+	}, s.HumaListTemplates)
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "get-template",
+		Method:      "GET",
+		Path:        "/api/v1/templates/{id}",
+		Summary:     "Get Template",
+		Description: "Get details of a specific template",
+		Tags:        []string{"Templates"},
+		Security:    bearerAuth,
+	}, s.HumaGetTemplate)
+
+	// ===== GitHub Integration =====
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "import-repository",
+		Method:      "POST",
+		Path:        "/api/v1/import/github",
+		Summary:     "Import GitHub Repository",
+		Description: "Import and analyze a GitHub repository, auto-detect framework",
+		Tags:        []string{"Import"},
+		Security:    bearerAuth,
+	}, s.HumaImportRepository)
+
+	// ===== Project Onboarding =====
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "onboard-project",
+		Method:      "POST",
+		Path:        "/api/v1/onboard",
+		Summary:     "Onboard Project",
+		Description: "Onboard a project from GitHub - auto-detect framework, generate Helm chart, and deploy",
+		Tags:        []string{"Onboarding"},
+		Security:    bearerAuth,
+	}, s.HumaOnboardProject)
+
+	// ===== AI Agent Integration =====
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "ai-agent-onboard",
+		Method:      "POST",
+		Path:        "/api/v1/onboard/ai",
+		Summary:     "AI Agent Onboarding",
+		Description: "Queue an AI agent-assisted onboarding job via MCP server",
+		Tags:        []string{"Onboarding", "AI"},
+		Security:    bearerAuth,
+	}, s.HumaAIAgentOnboard)
+
+	// ===== Onboarded Projects Query =====
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "list-onboarded-projects",
+		Method:      "GET",
+		Path:        "/api/v1/onboarded",
+		Summary:     "List Onboarded Projects",
+		Description: "List all onboarded projects from Kubernetes ConfigMaps",
+		Tags:        []string{"Onboarding"},
+		Security:    bearerAuth,
+	}, s.HumaListOnboardedProjects)
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "get-onboarded-project",
+		Method:      "GET",
+		Path:        "/api/v1/onboarded/{namespace}/{name}",
+		Summary:     "Get Onboarded Project Details",
+		Description: "Get details of a specific onboarded project from Kubernetes ConfigMap",
+		Tags:        []string{"Onboarding"},
+		Security:    bearerAuth,
+	}, s.HumaGetOnboardedProject)
 }

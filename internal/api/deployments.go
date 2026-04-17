@@ -3,11 +3,9 @@ package api
 import (
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/plate-platform/workloads-api/internal/models"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -75,86 +73,23 @@ func (s *Server) handleListDeployments(c *gin.Context) {
 }
 
 func (s *Server) handleCreateDeployment(c *gin.Context) {
-	var deployment models.Deployment
-	if err := c.ShouldBindJSON(&deployment); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	if err := s.services.Deployment.Create(&deployment); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusCreated, deployment)
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed deployments removed; use POST /api/v1/onboard"})
 }
 
 func (s *Server) handleGetDeployment(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid deployment ID"})
-		return
-	}
-
-	deployment, err := s.services.Deployment.GetByID(uint(id))
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Deployment not found"})
-		return
-	}
-
-	c.JSON(http.StatusOK, deployment)
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed deployments removed; use GET /api/v1/onboarded"})
 }
 
 func (s *Server) handleDeleteDeployment(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid deployment ID"})
-		return
-	}
-
-	if err := s.services.Deployment.Delete(uint(id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"message": "Deployment deleted successfully"})
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed deployments removed"})
 }
 
 func (s *Server) handleGetDeploymentLogs(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid deployment ID"})
-		return
-	}
-
-	logs, err := s.services.Deployment.GetLogs(uint(id))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, logs)
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed deployment logs removed"})
 }
 
 func (s *Server) handleDeploy(c *gin.Context) {
-	var req struct {
-		ProjectID     uint   `json:"project_id" binding:"required"`
-		EnvironmentID uint   `json:"environment_id" binding:"required"`
-		Version       string `json:"version"`
-	}
-
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	deployment, err := s.services.Deployment.Deploy(req.ProjectID, req.EnvironmentID, req.Version)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusCreated, deployment)
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed deploy removed; use POST /api/v1/onboard"})
 }
 
 func (s *Server) handleGetStatus(c *gin.Context) {

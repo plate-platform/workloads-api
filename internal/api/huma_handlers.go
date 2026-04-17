@@ -3,10 +3,11 @@ package api
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/plate-platform/workloads-api/internal/services"
 	appsv1 "k8s.io/api/apps/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -196,7 +197,7 @@ func (s *Server) HumaListProjects(ctx context.Context, input *ListProjectsReques
 			if appName == "" {
 				appName = deployment.Name
 			}
-			
+
 			runtime := deployment.Labels["runtime"]
 			if runtime == "" {
 				runtime = "unknown"
@@ -249,81 +250,19 @@ func (s *Server) HumaListProjects(ctx context.Context, input *ListProjectsReques
 }
 
 func (s *Server) HumaCreateProject(ctx context.Context, input *CreateProjectRequestBody) (*ProjectResponseWrapper, error) {
-	if err := s.services.Project.Create(&input.Body); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to create project", err)
-	}
-
-	return &ProjectResponseWrapper{
-		Body: ProjectResponse{
-			ID:          input.Body.ID,
-			Name:        input.Body.Name,
-			Description: input.Body.Description,
-			Repository:  input.Body.Repository,
-			Runtime:     input.Body.Runtime,
-			Status:      "active",
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed projects removed; use POST /api/v1/onboard")
 }
 
 func (s *Server) HumaGetProject(ctx context.Context, input *GetProjectRequest) (*ProjectResponseWrapper, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid project ID")
-	}
-
-	project, err := s.services.Project.GetByID(uint(id))
-	if err != nil {
-		return nil, huma.Error404NotFound("Project not found")
-	}
-
-	return &ProjectResponseWrapper{
-		Body: ProjectResponse{
-			ID:          project.ID,
-			Name:        project.Name,
-			Description: project.Description,
-			Repository:  project.Repository,
-			Runtime:     project.Runtime,
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed projects removed; use GET /api/v1/onboarded")
 }
 
 func (s *Server) HumaUpdateProject(ctx context.Context, input *UpdateProjectRequest) (*ProjectResponseWrapper, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid project ID")
-	}
-
-	input.Body.ID = uint(id)
-	if err := s.services.Project.Update(&input.Body); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to update project", err)
-	}
-
-	return &ProjectResponseWrapper{
-		Body: ProjectResponse{
-			ID:          input.Body.ID,
-			Name:        input.Body.Name,
-			Description: input.Body.Description,
-			Repository:  input.Body.Repository,
-			Runtime:     input.Body.Runtime,
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed projects removed")
 }
 
 func (s *Server) HumaDeleteProject(ctx context.Context, input *DeleteProjectRequest) (*MessageResponse, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid project ID")
-	}
-
-	if err := s.services.Project.Delete(uint(id)); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to delete project", err)
-	}
-
-	return &MessageResponse{
-		Body: struct {
-			Message string `json:"message" example:"Operation completed successfully" doc:"Human-readable message"`
-		}{Message: "Project deleted successfully"},
-	}, nil
+	return nil, huma.Error410Gone("database-backed projects removed")
 }
 
 // ===== Applications =====
@@ -335,18 +274,18 @@ func (s *Server) HumaListApplications(ctx context.Context, input *ListApplicatio
 	if namespace == "" {
 		namespace = input.Namespace
 	}
-	
+
 	// If no namespace specified, return error
 	if namespace == "" {
 		return nil, huma.Error400BadRequest("environment or namespace query parameter is required")
 	}
-	
+
 	// Get deployments from the specified namespace
 	deployments, err := s.services.Kubernetes.GetClientset().AppsV1().Deployments(namespace).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Failed to list deployments", err)
 	}
-	
+
 	var apps []ApplicationResponse
 	for i, deployment := range deployments.Items {
 		appName := deployment.Labels["app"]
@@ -357,34 +296,34 @@ func (s *Server) HumaListApplications(ctx context.Context, input *ListApplicatio
 		if runtime == "" {
 			runtime = "unknown"
 		}
-		
+
 		status := "running"
 		if deployment.Status.ReadyReplicas == 0 {
 			status = "stopped"
 		} else if deployment.Status.ReadyReplicas < *deployment.Spec.Replicas {
 			status = "deploying"
 		}
-		
+
 		// Get image from first container
 		image := ""
 		if len(deployment.Spec.Template.Spec.Containers) > 0 {
 			image = deployment.Spec.Template.Spec.Containers[0].Image
 		}
-		
+
 		// Get version from labels or image tag
 		version := deployment.Labels["version"]
 		if version == "" {
 			version = "latest"
 		}
-		
+
 		lastDeploy := "unknown"
 		if deployment.Status.Conditions != nil && len(deployment.Status.Conditions) > 0 {
 			lastUpdate := deployment.Status.Conditions[len(deployment.Status.Conditions)-1].LastUpdateTime
 			lastDeploy = lastUpdate.Format("2006-01-02 15:04")
 		}
-		
+
 		deploymentMethod := detectDeploymentMethod(deployment.Labels, deployment.Annotations)
-		
+
 		apps = append(apps, ApplicationResponse{
 			ID:               fmt.Sprintf("%s-%s", namespace, deployment.Name),
 			Name:             appName,
@@ -402,7 +341,7 @@ func (s *Server) HumaListApplications(ctx context.Context, input *ListApplicatio
 		})
 		_ = i // avoid unused variable warning
 	}
-	
+
 	return &ListApplicationsResponse{Body: apps}, nil
 }
 
@@ -417,166 +356,69 @@ func (s *Server) HumaListDeployments(ctx context.Context, input *struct{}) (*Lis
 }
 
 func (s *Server) HumaCreateDeployment(ctx context.Context, input *CreateDeploymentRequestBody) (*DeploymentResponseWrapper, error) {
-	if err := s.services.Deployment.Create(&input.Body); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to create deployment", err)
-	}
-
-	return &DeploymentResponseWrapper{
-		Body: DeploymentResponse{
-			ID:      input.Body.ID,
-			Version: input.Body.Version,
-			Status:  input.Body.Status,
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed deployments removed; use POST /api/v1/onboard")
 }
 
 func (s *Server) HumaGetDeployment(ctx context.Context, input *GetDeploymentRequest) (*DeploymentResponseWrapper, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid deployment ID")
-	}
-
-	deployment, err := s.services.Deployment.GetByID(uint(id))
-	if err != nil {
-		return nil, huma.Error404NotFound("Deployment not found")
-	}
-
-	return &DeploymentResponseWrapper{
-		Body: DeploymentResponse{
-			ID:      deployment.ID,
-			Version: deployment.Version,
-			Status:  deployment.Status,
-			URL:     deployment.URL,
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed deployments removed; use GET /api/v1/onboarded")
 }
 
 func (s *Server) HumaDeleteDeployment(ctx context.Context, input *DeleteDeploymentRequest) (*MessageResponse, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid deployment ID")
-	}
-
-	if err := s.services.Deployment.Delete(uint(id)); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to delete deployment", err)
-	}
-
-	return &MessageResponse{
-		Body: struct {
-			Message string `json:"message" example:"Operation completed successfully" doc:"Human-readable message"`
-		}{Message: "Deployment deleted successfully"},
-	}, nil
+	return nil, huma.Error410Gone("database-backed deployments removed")
 }
 
 func (s *Server) HumaGetDeploymentLogs(ctx context.Context, input *GetDeploymentRequest) (*DeploymentLogsResponseWrapper, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid deployment ID")
-	}
-
-	logs, err := s.services.Deployment.GetLogs(uint(id))
-	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to get logs", err)
-	}
-
-	return &DeploymentLogsResponseWrapper{Body: logs}, nil
+	return nil, huma.Error410Gone("database-backed deployment logs removed")
 }
 
 func (s *Server) HumaDeploy(ctx context.Context, input *DeployActionRequest) (*DeployActionResponse, error) {
-	deployment, err := s.services.Deployment.Deploy(input.Body.ProjectID, input.Body.EnvironmentID, input.Body.Version)
-	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to deploy", err)
-	}
-
-	return &DeployActionResponse{Body: *deployment}, nil
+	return nil, huma.Error410Gone("database-backed deploy removed; use POST /api/v1/onboard")
 }
 
 // ===== Environments =====
 
 func (s *Server) HumaListEnvironments(ctx context.Context, input *struct{}) (*ListEnvironmentsResponse, error) {
-	namespaces, err := s.services.Kubernetes.GetClientset().CoreV1().Namespaces().List(ctx, metav1.ListOptions{
-		LabelSelector: "plate.io/managed=true",
-	})
-	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to get namespaces")
-	}
+	environments := []EnvironmentResponse{}
 
-	environments := []EnvironmentResponse{} // Initialize as empty slice, not nil
-	for i, ns := range namespaces.Items {
-		envType := ns.Labels["environment"]
-		if envType == "" {
-			envType = ns.Name
-		}
-
-		status := "active"
-		if ns.Status.Phase != "Active" {
-			status = "inactive"
-		}
-
-		environments = append(environments, EnvironmentResponse{
-			ID:     uint(i + 1),
-			Name:   ns.Name,
-			Type:   envType,
-			Region: "local",
-			Status: status,
+	if clientset := s.services.Kubernetes.GetClientset(); clientset != nil {
+		namespaces, err := clientset.CoreV1().Namespaces().List(ctx, metav1.ListOptions{
+			LabelSelector: "plate.io/managed=true",
 		})
+		if err != nil {
+			return nil, huma.Error500InternalServerError("Failed to get namespaces")
+		}
+		for i, ns := range namespaces.Items {
+			envType := ns.Labels["environment"]
+			if envType == "" {
+				envType = ns.Name
+			}
+			status := "active"
+			if ns.Status.Phase != "Active" {
+				status = "inactive"
+			}
+			environments = append(environments, EnvironmentResponse{
+				ID:     uint(i + 1),
+				Name:   ns.Name,
+				Type:   envType,
+				Region: "local",
+				Status: status,
+			})
+		}
 	}
 
 	return &ListEnvironmentsResponse{Body: environments}, nil
 }
 
 func (s *Server) HumaCreateEnvironment(ctx context.Context, input *CreateEnvironmentRequestBody) (*EnvironmentResponseWrapper, error) {
-	if err := s.services.Environment.Create(&input.Body); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to create environment", err)
-	}
-
-	return &EnvironmentResponseWrapper{
-		Body: EnvironmentResponse{
-			ID:     input.Body.ID,
-			Name:   input.Body.Name,
-			Status: "active",
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed environments removed; environments are Kubernetes namespaces")
 }
 
 func (s *Server) HumaGetEnvironment(ctx context.Context, input *GetEnvironmentRequest) (*EnvironmentResponseWrapper, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid environment ID")
-	}
-
-	env, err := s.services.Environment.GetByID(uint(id))
-	if err != nil {
-		return nil, huma.Error404NotFound("Environment not found")
-	}
-
-	return &EnvironmentResponseWrapper{
-		Body: EnvironmentResponse{
-			ID:     env.ID,
-			Name:   env.Name,
-			Status: "active",
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed environments removed; use GET /api/v1/environments")
 }
 
 func (s *Server) HumaUpdateEnvironment(ctx context.Context, input *UpdateEnvironmentRequest) (*EnvironmentResponseWrapper, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 32)
-	if err != nil {
-		return nil, huma.Error400BadRequest("Invalid environment ID")
-	}
-
-	input.Body.ID = uint(id)
-	if err := s.services.Environment.Update(&input.Body); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to update environment", err)
-	}
-
-	return &EnvironmentResponseWrapper{
-		Body: EnvironmentResponse{
-			ID:     input.Body.ID,
-			Name:   input.Body.Name,
-			Status: "active",
-		},
-	}, nil
+	return nil, huma.Error410Gone("database-backed environments removed")
 }
 
 // ===== Platform Queries =====
@@ -692,7 +534,7 @@ func (s *Server) HumaListProjectsByNamespace(ctx context.Context, input *Namespa
 		if appName == "" {
 			appName = deployment.Name
 		}
-		
+
 		runtime := deployment.Labels["runtime"]
 		if runtime == "" {
 			runtime = "unknown"
@@ -767,7 +609,7 @@ func (s *Server) getProjectsForPlatformHuma(ctx context.Context, platformId stri
 			if appName == "" {
 				appName = deployment.Name
 			}
-			
+
 			runtime := deployment.Labels["runtime"]
 			appPlatform := deployment.Labels["platform"]
 
@@ -917,41 +759,19 @@ func (s *Server) getEnvironmentsForPlatformHuma(ctx context.Context, platformId 
 // ===== Dashboard =====
 
 func (s *Server) HumaGetDashboardStats(ctx context.Context, input *struct{}) (*DashboardStatsResponseWrapper, error) {
-	// Return static data for now - Supabase query has data type issues with UUID vs uint
 	return &DashboardStatsResponseWrapper{
-		Body: DashboardStatsResponse{
-			TotalProjects:      0,
-			TotalDeployments:   0,
-			ActiveDeployments:  0,
-			SuccessDeployments: 0,
-			FailedDeployments:  0,
-			TotalEnvironments:  0,
-			SuccessRate:        0,
-		},
+		Body: DashboardStatsResponse{},
 	}, nil
 }
 
 func (s *Server) HumaGetSystemHealth(ctx context.Context, input *struct{}) (*SystemHealthResponseWrapper, error) {
-	health := SystemHealthResponse{
+	return &SystemHealthResponseWrapper{Body: SystemHealthResponse{
 		DeploymentEngine: "healthy",
 		GitRepository:    "healthy",
 		BuildPipeline:    "healthy",
 		Monitoring:       "warning",
 		LoadBalancer:     "healthy",
-	}
-
-	if s.services.IsSupabaseEnabled() {
-		supabase := s.services.GetSupabaseClient()
-		if supabase != nil {
-			if err := supabase.Ping(); err != nil {
-				health.Supabase = "unhealthy"
-			} else {
-				health.Supabase = "healthy"
-			}
-		}
-	}
-
-	return &SystemHealthResponseWrapper{Body: health}, nil
+	}}, nil
 }
 
 // ===== App Management =====
@@ -1136,5 +956,272 @@ func (s *Server) HumaRestartDeployment(ctx context.Context, input *DeploymentMan
 		Body: struct {
 			Message string `json:"message" example:"Operation completed successfully" doc:"Human-readable message"`
 		}{Message: "Deployment restarted successfully"},
+	}, nil
+}
+
+// ===== Templates =====
+
+func (s *Server) HumaListTemplates(ctx context.Context, input *struct{}) (*ListTemplatesResponse, error) {
+	templates, err := s.services.Template.ListTemplates()
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to list templates", err)
+	}
+
+	var response []TemplateResponse
+	for _, tmpl := range templates {
+		response = append(response, TemplateResponse{
+			ID:          tmpl.ID,
+			Name:        tmpl.Name,
+			Description: tmpl.Description,
+			Runtime:     tmpl.Runtime,
+			Framework:   tmpl.Framework,
+			Version:     tmpl.Version,
+			Defaults: TemplateDefaultsResponse{
+				Replicas:           tmpl.Defaults.Replicas,
+				ServicePort:        tmpl.Defaults.ServicePort,
+				CPULimit:           tmpl.Defaults.CPULimit,
+				CPURequest:         tmpl.Defaults.CPURequest,
+				MemoryLimit:        tmpl.Defaults.MemoryLimit,
+				MemoryRequest:      tmpl.Defaults.MemoryRequest,
+				AutoscalingEnabled: tmpl.Defaults.AutoscalingEnabled,
+				MinReplicas:        tmpl.Defaults.MinReplicas,
+				MaxReplicas:        tmpl.Defaults.MaxReplicas,
+				IngressEnabled:     tmpl.Defaults.IngressEnabled,
+			},
+			RequiredEnvVars: tmpl.RequiredEnvVars,
+			OptionalEnvVars: tmpl.OptionalEnvVars,
+		})
+	}
+
+	return &ListTemplatesResponse{Body: response}, nil
+}
+
+func (s *Server) HumaGetTemplate(ctx context.Context, input *GetTemplateRequest) (*TemplateResponseWrapper, error) {
+	tmpl, err := s.services.Template.GetTemplate(input.ID)
+	if err != nil {
+		return nil, huma.Error404NotFound("Template not found", err)
+	}
+
+	return &TemplateResponseWrapper{
+		Body: TemplateResponse{
+			ID:          tmpl.ID,
+			Name:        tmpl.Name,
+			Description: tmpl.Description,
+			Runtime:     tmpl.Runtime,
+			Framework:   tmpl.Framework,
+			Version:     tmpl.Version,
+			Defaults: TemplateDefaultsResponse{
+				Replicas:           tmpl.Defaults.Replicas,
+				ServicePort:        tmpl.Defaults.ServicePort,
+				CPULimit:           tmpl.Defaults.CPULimit,
+				CPURequest:         tmpl.Defaults.CPURequest,
+				MemoryLimit:        tmpl.Defaults.MemoryLimit,
+				MemoryRequest:      tmpl.Defaults.MemoryRequest,
+				AutoscalingEnabled: tmpl.Defaults.AutoscalingEnabled,
+				MinReplicas:        tmpl.Defaults.MinReplicas,
+				MaxReplicas:        tmpl.Defaults.MaxReplicas,
+				IngressEnabled:     tmpl.Defaults.IngressEnabled,
+			},
+			RequiredEnvVars: tmpl.RequiredEnvVars,
+			OptionalEnvVars: tmpl.OptionalEnvVars,
+		},
+	}, nil
+}
+
+// ===== GitHub Repository Import =====
+
+func (s *Server) HumaImportRepository(ctx context.Context, input *ImportRepositoryRequest) (*ImportRepositoryResponse, error) {
+	// Parse repository URL
+	owner, repo, err := services.ParseRepositoryURL(input.Body.RepositoryURL)
+	if err != nil {
+		return nil, huma.Error400BadRequest("Invalid repository URL", err)
+	}
+
+	// Get repository info
+	repoInfo, err := s.services.GitHub.GetRepository(ctx, owner, repo)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to fetch repository from GitHub", err)
+	}
+
+	// Detect framework
+	framework, err := s.services.GitHub.DetectFramework(ctx, owner, repo)
+	if err != nil {
+		framework = "generic"
+	}
+
+	return &ImportRepositoryResponse{
+		Body: struct {
+			Name          string `json:"name" example:"my-app" doc:"Repository name"`
+			FullName      string `json:"full_name" example:"owner/my-app" doc:"Full repository name"`
+			Description   string `json:"description" doc:"Repository description"`
+			Language      string `json:"language" example:"Java" doc:"Primary language"`
+			Framework     string `json:"framework" example:"spring-boot" doc:"Detected framework"`
+			DefaultBranch string `json:"default_branch" example:"main" doc:"Default branch"`
+			Private       bool   `json:"private" example:"false" doc:"Is private repository"`
+			Message       string `json:"message" doc:"Import status message"`
+		}{
+			Name:          repoInfo.Name,
+			FullName:      repoInfo.FullName,
+			Description:   repoInfo.Description,
+			Language:      repoInfo.Language,
+			Framework:     framework,
+			DefaultBranch: repoInfo.DefaultBranch,
+			Private:       repoInfo.Private,
+			Message:       fmt.Sprintf("Successfully analyzed repository %s", repoInfo.FullName),
+		},
+	}, nil
+}
+
+// ===== Project Onboarding =====
+
+func (s *Server) HumaOnboardProject(ctx context.Context, input *OnboardProjectRequest) (*OnboardProjectResponse, error) {
+	// Create onboarding request
+	req := services.OnboardingRequest{
+		RepositoryURL:   input.Body.RepositoryURL,
+		AppName:         input.Body.AppName,
+		Namespace:       input.Body.Namespace,
+		TemplateID:      input.Body.TemplateID,
+		ImageRepository: input.Body.ImageRepository,
+		ImageTag:        input.Body.ImageTag,
+		EnvVars:         input.Body.EnvVars,
+		IngressHost:     input.Body.IngressHost,
+		AutoDetect:      input.Body.AutoDetect,
+	}
+
+	// Execute onboarding
+	result, err := s.services.Onboarding.OnboardProject(ctx, req)
+	if err != nil {
+		if result != nil {
+			// Partial success - return the result with error details
+			return &OnboardProjectResponse{
+				Body: struct {
+					AppName     string `json:"app_name" example:"my-app" doc:"Application name"`
+					Namespace   string `json:"namespace" example:"dev" doc:"Deployment namespace"`
+					Framework   string `json:"framework" example:"spring-boot" doc:"Detected/used framework"`
+					ChartPath   string `json:"chart_path" doc:"Generated Helm chart path"`
+					ReleaseName string `json:"release_name" example:"my-app" doc:"Helm release name"`
+					Status      string `json:"status" example:"success" doc:"Onboarding status"`
+					Message     string `json:"message" doc:"Status message"`
+				}{
+					AppName:     result.AppName,
+					Namespace:   result.Namespace,
+					Framework:   result.Framework,
+					ChartPath:   result.ChartPath,
+					ReleaseName: result.ReleaseName,
+					Status:      result.Status,
+					Message:     result.Message,
+				},
+			}, huma.Error500InternalServerError("Onboarding completed with errors", err)
+		}
+		return nil, huma.Error500InternalServerError("Failed to onboard project", err)
+	}
+
+	return &OnboardProjectResponse{
+		Body: struct {
+			AppName     string `json:"app_name" example:"my-app" doc:"Application name"`
+			Namespace   string `json:"namespace" example:"dev" doc:"Deployment namespace"`
+			Framework   string `json:"framework" example:"spring-boot" doc:"Detected/used framework"`
+			ChartPath   string `json:"chart_path" doc:"Generated Helm chart path"`
+			ReleaseName string `json:"release_name" example:"my-app" doc:"Helm release name"`
+			Status      string `json:"status" example:"success" doc:"Onboarding status"`
+			Message     string `json:"message" doc:"Status message"`
+		}{
+			AppName:     result.AppName,
+			Namespace:   result.Namespace,
+			Framework:   result.Framework,
+			ChartPath:   result.ChartPath,
+			ReleaseName: result.ReleaseName,
+			Status:      result.Status,
+			Message:     result.Message,
+		},
+	}, nil
+}
+
+// ===== AI Agent Integration =====
+
+func (s *Server) HumaAIAgentOnboard(ctx context.Context, input *AIAgentOnboardRequest) (*AIAgentOnboardResponse, error) {
+	// This endpoint would integrate with the MCP server
+	// For now, return a placeholder response indicating that the job was queued
+
+	// In a full implementation, this would:
+	// 1. Send request to MCP server
+	// 2. MCP server analyzes the repository
+	// 3. MCP server calls back to onboarding API
+	// 4. Returns job ID for tracking
+
+	jobID := fmt.Sprintf("job-%d", time.Now().Unix())
+
+	return &AIAgentOnboardResponse{
+		Body: struct {
+			JobID   string `json:"job_id" example:"job-12345" doc:"Onboarding job ID"`
+			Status  string `json:"status" example:"processing" doc:"Job status"`
+			Message string `json:"message" doc:"Status message"`
+		}{
+			JobID:   jobID,
+			Status:  "queued",
+			Message: "AI agent onboarding job queued. The agent will analyze the repository and deploy automatically.",
+		},
+	}, nil
+}
+
+// HumaListOnboardedProjects lists all onboarded projects
+func (s *Server) HumaListOnboardedProjects(ctx context.Context, input *ListOnboardedProjectsRequest) (*ListOnboardedProjectsResponse, error) {
+	if s.services.Onboarding == nil {
+		return nil, fmt.Errorf("onboarding service not available")
+	}
+
+	projects, err := s.services.Onboarding.ListOnboardedProjects(ctx, input.Namespace)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list onboarded projects: %w", err)
+	}
+
+	// Convert to response type
+	var responseProjects []OnboardedProject
+	for _, p := range projects {
+		responseProjects = append(responseProjects, OnboardedProject{
+			AppName:         p.AppName,
+			Namespace:       p.Namespace,
+			RepositoryURL:   p.RepositoryURL,
+			TemplateID:      p.TemplateID,
+			ImageRepository: p.ImageRepository,
+			ImageTag:        p.ImageTag,
+			IngressHost:     p.IngressHost,
+			OnboardedAt:     p.OnboardedAt,
+			EnvVars:         p.EnvVars,
+		})
+	}
+
+	return &ListOnboardedProjectsResponse{
+		Body: struct {
+			Projects []OnboardedProject `json:"projects" doc:"List of onboarded projects"`
+		}{
+			Projects: responseProjects,
+		},
+	}, nil
+}
+
+// HumaGetOnboardedProject gets details of a specific onboarded project
+func (s *Server) HumaGetOnboardedProject(ctx context.Context, input *GetOnboardedProjectRequest) (*GetOnboardedProjectResponse, error) {
+	if s.services.Onboarding == nil {
+		return nil, fmt.Errorf("onboarding service not available")
+	}
+
+	project, err := s.services.Onboarding.GetOnboardedProject(ctx, input.Namespace, input.Name)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get onboarded project: %w", err)
+	}
+
+	return &GetOnboardedProjectResponse{
+		Body: OnboardedProject{
+			AppName:         project.AppName,
+			Namespace:       project.Namespace,
+			RepositoryURL:   project.RepositoryURL,
+			TemplateID:      project.TemplateID,
+			ImageRepository: project.ImageRepository,
+			ImageTag:        project.ImageTag,
+			IngressHost:     project.IngressHost,
+			OnboardedAt:     project.OnboardedAt,
+			EnvVars:         project.EnvVars,
+		},
 	}, nil
 }

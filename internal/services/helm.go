@@ -1,9 +1,12 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"text/template"
 
 	"github.com/plate-platform/workloads-api/internal/config"
@@ -82,6 +85,26 @@ func (s *HelmService) GenerateChart(project *models.Project, environment *models
 	}
 	
 	return chartDir, nil
+}
+
+// InstallOrUpgrade installs or upgrades a Helm release using the Helm CLI.
+func (s *HelmService) InstallOrUpgrade(ctx context.Context, releaseName, chartPath, namespace string, values map[string]interface{}) error {
+	checkCmd := exec.CommandContext(ctx, "helm", "list", "-n", namespace, "-q")
+	output, _ := checkCmd.Output()
+
+	var cmd *exec.Cmd
+	if strings.Contains(string(output), releaseName) {
+		cmd = exec.CommandContext(ctx, "helm", "upgrade", releaseName, chartPath,
+			"-n", namespace, "--wait", "--timeout", "5m")
+	} else {
+		cmd = exec.CommandContext(ctx, "helm", "install", releaseName, chartPath,
+			"-n", namespace, "--create-namespace", "--wait", "--timeout", "5m")
+	}
+
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("helm command failed: %s - %w", string(out), err)
+	}
+	return nil
 }
 
 func (s *HelmService) InstallRelease(name, chartPath, namespace string) error {

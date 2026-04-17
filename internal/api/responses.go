@@ -152,5 +152,4 @@ type SystemHealthResponse struct {
 	BuildPipeline    string `json:"build_pipeline"`
 	Monitoring       string `json:"monitoring"`
 	LoadBalancer     string `json:"load_balancer"`
-	Supabase         string `json:"supabase,omitempty"`
 }

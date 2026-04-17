@@ -23,7 +23,7 @@ auth:
 
   
 
-# Database (PostgreSQL - used when Supabase is disabled)
+# Database (PostgreSQL - unused, kept for future use)
 db:
   host: "localhost"
   port: "5432"
@@ -32,21 +32,6 @@ db:
   password: "plate"
   sslmode: "disable"
 
-# Supabase Configuration
-# Supabase provides a hosted PostgreSQL database with additional features
-# Enable this to use Supabase as your data backend
-supabase:
-  enabled: true
-  url: "https://yppegjoodcblrewmpxoo.supabase.co"
-  anon_key: "sb_publishable_1gucnNN3PsV4R3M4uulLtQ_3mKUmpb_"
-  service_key: "sb_secret_w-CGa6iCLEbCVU35-sx4gg_Ca9LQ4MB"
-  # Database connection (for direct PostgreSQL access if needed)
-  db_host: "db.yppegjoodcblrewmpxoo.supabase.co"
-  db_port: "5432"
-  db_name: "postgres"
-  db_user: "postgres"
-  # Note: You can also set these via environment variables:
-  # SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY
 
 # Kubernetes
 kubernetes:
@@ -61,13 +46,46 @@ argocd:
   password: "admin"
   token: ""
 
+# GitHub Credentials
+# Auth mode 1 — GitHub App (preferred for production):
+#   Set app_id, installation_id, and either private_key_path (file/secret mount)
+#   or private_key (inline PEM, not recommended in plain config files).
+#   On Kubernetes, mount the PEM from a Secret and point private_key_path at it.
+# Auth mode 2 — Personal Access Token (simpler, for local dev):
+#   Set token only.
+# Environment variable overrides (all take priority over file values):
+#   GITHUB_APP_ID, GITHUB_INSTALLATION_ID, GITHUB_PRIVATE_KEY_PATH,
+#   GITHUB_PRIVATE_KEY, GITHUB_TOKEN
+github:
+  # GitHub App auth (recommended)
+  app_id: 0                        # e.g. 12345
+  installation_id: 0               # e.g. 67890
+  private_key_path: ""             # e.g. /etc/github-app/private-key.pem
+  private_key: ""                  # inline PEM (use env var GITHUB_PRIVATE_KEY instead)
+
+  # PAT fallback
+  token: ""                        # e.g. ghp_xxxx (or set GITHUB_TOKEN env var)
+
 # Gitea
+# Local dev port-forward: kubectl port-forward svc/gitea-http 3180:3000 -n gitea
+# K8s in-cluster: http://gitea-http.gitea.svc.cluster.local:3000
+# Env var overrides: GITEA_URL, GITEA_TOKEN, GITEA_ORG_NAME
 gitea:
-  url: "https://git.example.com"
-  token: "your-gitea-token"
+  url: "http://localhost:3180"
+  token: "676fde22ef161b68750a1afd873bc2159b1b6783"
   org_name: "plate"
 
 # Helm
 helm:
   repo_url: "https://charts.example.com"
-  chart_path: "/tmp/plate-charts"
+
+# Helm Chart Repository (ChartMuseum)
+# Local dev port-forward: kubectl port-forward svc/chartmuseum 8090:8080 -n chartmuseum
+# K8s in-cluster: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+# Env var overrides: CHARTREPO_URL
+chartrepo:
+  enabled: true
+  url: "http://localhost:8090"
+  repo_name: "plate-charts"
+  # K8s in-cluster (set via CHARTREPO_URL env var when deployed):
+  # url: "http://chartmuseum.chartmuseum.svc.cluster.local:8080"

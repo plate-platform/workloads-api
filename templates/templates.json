@@ -1,0 +1,92 @@
+{
+  "templates": [
+    {
+      "id": "spring-boot",
+      "name": "Spring Boot",
+      "description": "Spring Boot microservice with actuator health checks, auto-scaling, and ingress support",
+      "runtime": "java",
+      "framework": "spring-boot",
+      "version": "1.0.0",
+      "defaults": {
+        "replicas": 2,
+        "servicePort": 8080,
+        "cpuLimit": "1000m",
+        "cpuRequest": "500m",
+        "memoryLimit": "1Gi",
+        "memoryRequest": "512Mi",
+        "autoscalingEnabled": true,
+        "minReplicas": 2,
+        "maxReplicas": 10,
+        "ingressEnabled": true
+      },
+      "requiredEnvVars": ["SPRING_PROFILES_ACTIVE"],
+      "optionalEnvVars": ["DATABASE_URL", "REDIS_URL", "JAVA_OPTS"]
+    },
+    {
+      "id": "flask",
+      "name": "Flask",
+      "description": "Flask Python web application with Gunicorn WSGI server, health checks, and auto-scaling",
+      "runtime": "python",
+      "framework": "flask",
+      "version": "1.0.0",
+      "defaults": {
+        "replicas": 2,
+        "servicePort": 5000,
+        "cpuLimit": "500m",
+        "cpuRequest": "250m",
+        "memoryLimit": "512Mi",
+        "memoryRequest": "256Mi",
+        "autoscalingEnabled": true,
+        "minReplicas": 2,
+        "maxReplicas": 8,
+        "ingressEnabled": true
+      },
+      "requiredEnvVars": ["FLASK_ENV"],
+      "optionalEnvVars": ["DATABASE_URL", "REDIS_URL", "SECRET_KEY"]
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "description": "Node.js application with Express.js framework support",
+      "runtime": "nodejs",
+      "framework": "nodejs",
+      "version": "1.0.0",
+      "defaults": {
+        "replicas": 2,
+        "servicePort": 3000,
+        "cpuLimit": "500m",
+        "cpuRequest": "250m",
+        "memoryLimit": "512Mi",
+        "memoryRequest": "256Mi",
+        "autoscalingEnabled": true,
+        "minReplicas": 2,
+        "maxReplicas": 8,
+        "ingressEnabled": true
+      },
+      "requiredEnvVars": ["NODE_ENV"],
+      "optionalEnvVars": ["DATABASE_URL", "REDIS_URL", "PORT"]
+    },
+    {
+      "id": "golang",
+      "name": "Go",
+      "description": "Go microservice with health checks and auto-scaling",
+      "runtime": "golang",
+      "framework": "go",
+      "version": "1.0.0",
+      "defaults": {
+        "replicas": 2,
+        "servicePort": 8080,
+        "cpuLimit": "500m",
+        "cpuRequest": "250m",
+        "memoryLimit": "256Mi",
+        "memoryRequest": "128Mi",
+        "autoscalingEnabled": true,
+        "minReplicas": 2,
+        "maxReplicas": 10,
+        "ingressEnabled": true
+      },
+      "requiredEnvVars": ["GO_ENV"],
+      "optionalEnvVars": ["DATABASE_URL", "REDIS_URL"]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -119,7 +120,7 @@ func (s *DeploymentService) performDeployment(deployment *models.Deployment, pro
 	s.db.Save(deployment)
 
 	// Create repository if it doesn't exist
-	if err := s.gitea.CreateRepository(project.Name, project.Description); err != nil {
+	if _, err := s.gitea.CreateRepository(context.Background(), project.Name, project.Description, false); err != nil {
 		s.handleDeploymentError(deployment, fmt.Errorf("failed to create repository: %w", err))
 		return
 	}
