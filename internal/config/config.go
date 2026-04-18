@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/spf13/viper"
@@ -9,17 +10,34 @@ import (
 type Config struct {
 	Port        string      `mapstructure:"port"`
 	Database    Database    `mapstructure:"db"`
-	Supabase    Supabase    `mapstructure:"supabase"`
 	Kubernetes  Kubernetes  `mapstructure:"kubernetes"`
 	ArgoCD      ArgoCD      `mapstructure:"argocd"`
 	Gitea       Gitea       `mapstructure:"gitea"`
-	Helm        Helm        `mapstructure:"helm"`
 	GitHub      GitHub      `mapstructure:"github"`
-	GitHubApp   GitHubApp   `mapstructure:"github_app"`
+	Helm        Helm        `mapstructure:"helm"`
+	ChartRepo   ChartRepo   `mapstructure:"chartrepo"`
 	Browserbase Browserbase `mapstructure:"browserbase"`
 	AI          AI          `mapstructure:"ai"`
 	Auth        Auth        `mapstructure:"auth"`
 	Registries  Registries  `mapstructure:"registries"`
+}
+
+// GitHub holds credentials for GitHub API access.
+// Supports two auth modes:
+//  1. GitHub App (preferred): set app_id, installation_id, and one of private_key / private_key_path
+//  2. Personal Access Token (fallback): set token
+//
+// On Kubernetes, mount the private key PEM as a Secret volume and point
+// private_key_path at the mount path (e.g. /etc/github-app/private-key.pem).
+type GitHub struct {
+	// GitHub App auth
+	AppID          int64  `mapstructure:"app_id"`           // GitHub App ID (numeric)
+	InstallationID int64  `mapstructure:"installation_id"`  // Installation ID for the target org/repo
+	PrivateKey     string `mapstructure:"private_key"`      // PEM content directly (or via GITHUB_PRIVATE_KEY env)
+	PrivateKeyPath string `mapstructure:"private_key_path"` // Path to PEM file (K8s secret mount)
+
+	// PAT fallback
+	Token string `mapstructure:"token"` // Personal access token (or via GITHUB_TOKEN env)
 }
 
 type Auth struct {
@@ -41,19 +59,6 @@ type Database struct {
 	SSLMode  string `mapstructure:"sslmode"`
 }
 
-// Supabase configuration for connecting to Supabase backend
-type Supabase struct {
-	Enabled    bool   `mapstructure:"enabled"`     // Enable/disable Supabase integration
-	URL        string `mapstructure:"url"`         // Supabase project URL (e.g., https://xxx.supabase.co)
-	AnonKey    string `mapstructure:"anon_key"`    // Supabase anonymous/public key
-	ServiceKey string `mapstructure:"service_key"` // Supabase service role key (for server-side operations)
-	// Direct PostgreSQL connection (optional, for direct DB access)
-	DBHost     string `mapstructure:"db_host"`
-	DBPort     string `mapstructure:"db_port"`
-	DBName     string `mapstructure:"db_name"`
-	DBUser     string `mapstructure:"db_user"`
-	DBPassword string `mapstructure:"db_password"`
-}
 
 type Kubernetes struct {
 	ConfigPath         string `mapstructure:"config_path"`
@@ -70,8 +75,8 @@ type ArgoCD struct {
 }
 
 type Gitea struct {
-	URL    string `mapstructure:"url"`
-	Token  string `mapstructure:"token"`
+	URL     string `mapstructure:"url"`
+	Token   string `mapstructure:"token"`
 	OrgName string `mapstructure:"org_name"`
 }
 
@@ -80,16 +85,10 @@ type Helm struct {
 	ChartPath string `mapstructure:"chart_path"`
 }
 
-type GitHub struct {
-	Token    string `mapstructure:"token"`
-	Username string `mapstructure:"username"`
-	Email    string `mapstructure:"email"`
-}
-
-type GitHubApp struct {
-	AppID          string `mapstructure:"app_id"`
-	InstallationID string `mapstructure:"installation_id"`
-	PrivateKeyPath string `mapstructure:"private_key_path"`
+type ChartRepo struct {
+	Enabled  bool   `mapstructure:"enabled"`   // Use chart repository for deployments
+	URL      string `mapstructure:"url"`       // e.g., http://chartmuseum.chartmuseum.svc.cluster.local:8080
+	RepoName string `mapstructure:"repo_name"` // e.g., plate-charts
 }
 
 type Browserbase struct {
@@ -145,17 +144,6 @@ func Load() *Config {
 			Password: viper.GetString("db.password"),
 			SSLMode:  viper.GetString("db.sslmode"),
 		},
-		Supabase: Supabase{
-			Enabled:    viper.GetBool("supabase.enabled"),
-			URL:        getEnvOrConfig("SUPABASE_URL", "supabase.url"),
-			AnonKey:    getEnvOrConfig("SUPABASE_ANON_KEY", "supabase.anon_key"),
-			ServiceKey: getEnvOrConfig("SUPABASE_SERVICE_KEY", "supabase.service_key"),
-			DBHost:     viper.GetString("supabase.db_host"),
-			DBPort:     viper.GetString("supabase.db_port"),
-			DBName:     viper.GetString("supabase.db_name"),
-			DBUser:     viper.GetString("supabase.db_user"),
-			DBPassword: getEnvOrConfig("SUPABASE_DB_PASSWORD", "supabase.db_password"),
-		},
 		Kubernetes: Kubernetes{
 			ConfigPath: viper.GetString("kubernetes.config_path"),
 			Namespace:  viper.GetString("kubernetes.namespace"),
@@ -168,23 +156,25 @@ func Load() *Config {
 			Password: viper.GetString("argocd.password"),
 		},
 		Gitea: Gitea{
-			URL:     viper.GetString("gitea.url"),
-			Token:   viper.GetString("gitea.token"),
-			OrgName: viper.GetString("gitea.org_name"),
+			URL:     getEnvOrConfig("GITEA_URL", "gitea.url"),
+			Token:   getEnvOrConfig("GITEA_TOKEN", "gitea.token"),
+			OrgName: getEnvOrConfig("GITEA_ORG_NAME", "gitea.org_name"),
+		},
+		GitHub: GitHub{
+			AppID:          getInt64EnvOrConfig("GITHUB_APP_ID", "github.app_id"),
+			InstallationID: getInt64EnvOrConfig("GITHUB_INSTALLATION_ID", "github.installation_id"),
+			PrivateKey:     getEnvOrConfig("GITHUB_PRIVATE_KEY", "github.private_key"),
+			PrivateKeyPath: getEnvOrConfig("GITHUB_PRIVATE_KEY_PATH", "github.private_key_path"),
+			Token:          getEnvOrConfig("GITHUB_TOKEN", "github.token"),
 		},
 		Helm: Helm{
 			RepoURL:   viper.GetString("helm.repo_url"),
 			ChartPath: viper.GetString("helm.chart_path"),
 		},
-		GitHub: GitHub{
-			Token:    getEnvOrConfig("GITHUB_TOKEN", "github.token"),
-			Username: getEnvOrConfig("GITHUB_USERNAME", "github.username"),
-			Email:    getEnvOrConfig("GITHUB_EMAIL", "github.email"),
-		},
-		GitHubApp: GitHubApp{
-			AppID:          getEnvOrConfig("GITHUB_APP_ID", "github_app.app_id"),
-			InstallationID: getEnvOrConfig("GITHUB_INSTALLATION_ID", "github_app.installation_id"),
-			PrivateKeyPath: getEnvOrConfig("GITHUB_APP_PRIVATE_KEY_PATH", "github_app.private_key_path"),
+		ChartRepo: ChartRepo{
+			Enabled:  viper.GetBool("chartrepo.enabled"),
+			URL:      getEnvOrConfig("CHARTREPO_URL", "chartrepo.url"),
+			RepoName: viper.GetString("chartrepo.repo_name"),
 		},
 		Browserbase: Browserbase{
 			Enabled:   viper.GetBool("browserbase.enabled"),
@@ -295,7 +285,12 @@ func getBoolEnvOrConfig(envKey, configKey string) bool {
 	return viper.GetBool(configKey)
 }
 
-// UseGitHubApp returns true if GitHub App credentials are configured
-func (c *Config) UseGitHubApp() bool {
-	return c.GitHubApp.AppID != "" && c.GitHubApp.InstallationID != "" && c.GitHubApp.PrivateKeyPath != ""
+// getInt64EnvOrConfig returns the environment variable value as int64 if set, otherwise falls back to config file
+func getInt64EnvOrConfig(envKey, configKey string) int64 {
+	if val := os.Getenv(envKey); val != "" {
+		var n int64
+		fmt.Sscanf(val, "%d", &n)
+		return n
+	}
+	return viper.GetInt64(configKey)
 }

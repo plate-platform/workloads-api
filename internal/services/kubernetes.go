@@ -67,6 +67,8 @@ func (s *KubernetesService) Initialize() error {
 	// Test connection
 	_, err = s.clientset.CoreV1().Namespaces().List(context.TODO(), metav1.ListOptions{Limit: 1})
 	if err != nil {
+		s.clientset = nil
+		s.restConfig = nil
 		return fmt.Errorf("failed to connect to Kubernetes cluster: %w", err)
 	}
 

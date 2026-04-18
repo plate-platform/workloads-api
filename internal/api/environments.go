@@ -2,10 +2,8 @@ package api
 
 import (
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"github.com/plate-platform/workloads-api/internal/models"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -45,54 +43,13 @@ func (s *Server) handleListEnvironments(c *gin.Context) {
 }
 
 func (s *Server) handleCreateEnvironment(c *gin.Context) {
-	var environment models.Environment
-	if err := c.ShouldBindJSON(&environment); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	if err := s.services.Environment.Create(&environment); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusCreated, environment)
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed environments removed; environments are Kubernetes namespaces"})
 }
 
 func (s *Server) handleGetEnvironment(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid environment ID"})
-		return
-	}
-
-	environment, err := s.services.Environment.GetByID(uint(id))
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Environment not found"})
-		return
-	}
-
-	c.JSON(http.StatusOK, environment)
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed environments removed; use GET /api/v1/environments"})
 }
 
 func (s *Server) handleUpdateEnvironment(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid environment ID"})
-		return
-	}
-
-	var environment models.Environment
-	if err := c.ShouldBindJSON(&environment); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	environment.ID = uint(id)
-	if err := s.services.Environment.Update(&environment); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, environment)
+	c.JSON(http.StatusGone, gin.H{"error": "database-backed environments removed"})
 }
