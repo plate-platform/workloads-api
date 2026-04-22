@@ -1,7 +1,12 @@
 package services
 
 import (
+	"bytes"
 	"context"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"io"
 	"net/http"
@@ -9,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"text/template"
 	"time"
 
@@ -633,7 +639,7 @@ func (s *HelmService) getInstallationToken() (string, error) {
 // generateAppJWT generates a JWT signed with the GitHub App private key
 func (s *HelmService) generateAppJWT() (string, error) {
 	// Read private key
-	keyData, err := os.ReadFile(s.config.GitHubApp.PrivateKeyPath)
+	keyData, err := os.ReadFile(s.config.GitHub.PrivateKeyPath)
 	if err != nil {
 		return "", fmt.Errorf("failed to read private key: %w", err)
 	}
@@ -667,7 +673,7 @@ func (s *HelmService) generateAppJWT() (string, error) {
 	claims := jwt.MapClaims{
 		"iat": now.Add(-60 * time.Second).Unix(), // Issued 60 seconds ago to handle clock skew
 		"exp": now.Add(10 * time.Minute).Unix(),  // Expires in 10 minutes (max allowed)
-		"iss": s.config.GitHubApp.AppID,
+		"iss": s.config.GitHub.AppID,
 	}
 
 	// Create and sign token
@@ -682,7 +688,7 @@ func (s *HelmService) generateAppJWT() (string, error) {
 
 // exchangeJWTForInstallationToken exchanges the App JWT for an installation access token
 func (s *HelmService) exchangeJWTForInstallationToken(jwtToken string) (string, time.Time, error) {
-	url := fmt.Sprintf("https://api.github.com/app/installations/%s/access_tokens", s.config.GitHubApp.InstallationID)
+	url := fmt.Sprintf("https://api.github.com/app/installations/%s/access_tokens", s.config.GitHub.InstallationID)
 
 	req, err := http.NewRequest("POST", url, nil)
 	if err != nil {

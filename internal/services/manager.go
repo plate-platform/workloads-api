@@ -17,6 +17,7 @@ type Manager struct {
 	GitHub     *GitHubService
 	Template   *TemplateService
 	Onboarding *OnboardingService
+	Registry   *RegistryService
 }
 
 func NewManager(cfg *config.Config) *Manager {
@@ -29,6 +30,7 @@ func NewManager(cfg *config.Config) *Manager {
 	manager.GitHub = NewGitHubService(cfg.GitHub)
 	manager.Template = NewTemplateService("templates")
 	manager.Onboarding = NewOnboardingService(manager.GitHub, manager.Template, manager.Helm, manager.Kubernetes, cfg.ChartRepo, "")
+	manager.Registry = NewRegistryService(manager.Kubernetes)
 
 	return manager
 }

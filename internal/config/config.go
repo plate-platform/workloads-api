@@ -294,3 +294,11 @@ func getInt64EnvOrConfig(envKey, configKey string) int64 {
 	}
 	return viper.GetInt64(configKey)
 }
+
+// UseGitHubApp reports whether GitHub App authentication is configured.
+// Requires app_id, installation_id, and either private_key or private_key_path.
+func (c *Config) UseGitHubApp() bool {
+	return c.GitHub.AppID != 0 &&
+		c.GitHub.InstallationID != 0 &&
+		(c.GitHub.PrivateKey != "" || c.GitHub.PrivateKeyPath != "")
+}
