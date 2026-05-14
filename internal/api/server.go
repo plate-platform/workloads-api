@@ -214,6 +214,15 @@ func (s *Server) setupRoutes() {
 	s.router.GET("/api/v1/permissions", permissions.PermissionsHandler())
 	s.router.GET("/api/v1/permissions/can", permissions.CanHandler())
 
+	huma.Register(s.api, huma.Operation{
+		OperationID: "get-features",
+		Method:      "GET",
+		Path:        "/api/v1/features",
+		Summary:     "Get Features",
+		Description: "Returns feature flags and tier information for this service",
+		Tags:        []string{"Features"},
+	}, s.HumaGetFeatures)
+
 	// Health check
 	huma.Register(s.api, huma.Operation{
 		OperationID: "health-check",
