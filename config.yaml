@@ -4,21 +4,12 @@ port: "8088"
 # Authentication
 # Supports "authentik"
 auth:
-  enabled: false
-  # provider: "authentik"
-  # # Authentik OAuth2 Configuration for plate-local (shared with shell)
-  # # Update audience with your Client ID from Authentik Provider settings
-  # jwks_url: "http://localhost:9000/application/o/plate-local/jwks/"
-  # issuer: "http://localhost:9000/application/o/plate-local/"
-  # audience: "t0RJ9rFMpcSIij8FXjz9GaRa4SujhBkzl7X5A5eY"
-  # skip_verify: false  # Set to false for production, true only for testing
-
-  # enabled: true
-  # provider: "authentik"
-  # jwks_url: "https://authentik.konsolit.org/application/o/plate-local/jwks/"
-  # issuer: "https://authentik.konsolit.org/application/o/plate-local/"
-  # audience: "LL5SrnhX42gRML23o1DWpn9d09IWUIMKcPZXhtmt"
-  # skip_verify: false
+  enabled: true
+  provider: "authentik"
+  jwks_url: "https://authentik.konsolit.org/application/o/plate-local/jwks/"
+  issuer: "https://authentik.konsolit.org/application/o/plate-local/"
+  audience: "LL5SrnhX42gRML23o1DWpn9d09IWUIMKcPZXhtmt"
+  skip_verify: false
 
 # Registry configuration
 registries:
