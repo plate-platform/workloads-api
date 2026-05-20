@@ -132,6 +132,7 @@ This API uses Bearer token authentication via Authentik OAuth2/OIDC.
 			SkipPaths: []string{
 				"/health",
 				"/metrics",
+				"/api/v1/features",
 				"/docs",
 				"/schemas/",
 				"/openapi.json",
